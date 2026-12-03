@@ -24,9 +24,11 @@ import { FISH_ENGINE_MODELS, isModelFreeById } from './lib/models';
 import { DRIFT_BOTTLE_SCRIPTS } from './lib/promptsAndTags';
 import {
   loadFavoriteVoices,
+  loadManualVoices,
   loadStoredApiKey,
   loadStudioPreferences,
   saveFavoriteVoices,
+  saveManualVoices,
   saveStoredApiKey,
   saveStudioPreferences,
 } from './lib/storage';
@@ -71,6 +73,9 @@ export const App: React.FC = () => {
     initialPrefs.manualReferenceId,
   );
   const [favorites, setFavorites] = useState<VoiceModel[]>(() => loadFavoriteVoices());
+  const [manualVoices, setManualVoices] = useState<VoiceModel[]>(() =>
+    loadManualVoices(),
+  );
 
   // Drawers & editor mode
   const [voiceDrawerOpen, setVoiceDrawerOpen] = useState(false);
@@ -124,6 +129,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveFavoriteVoices(favorites);
   }, [favorites]);
+
+  useEffect(() => {
+    saveManualVoices(manualVoices);
+  }, [manualVoices]);
 
   // Persist user's model, voice, and acoustic preferences across reloads
   useEffect(() => {
@@ -285,6 +294,17 @@ export const App: React.FC = () => {
       const exists = prev.some((v) => v._id === voice._id);
       return exists ? prev.filter((v) => v._id !== voice._id) : [voice, ...prev];
     });
+  };
+
+  const handleSaveManualVoice = (voice: VoiceModel) => {
+    setManualVoices((prev) => [
+      voice,
+      ...prev.filter((v) => v._id !== voice._id),
+    ]);
+  };
+
+  const handleRemoveManualVoice = (id: string) => {
+    setManualVoices((prev) => prev.filter((v) => v._id !== id));
   };
 
   const handleSynthesize = async () => {
@@ -557,10 +577,13 @@ export const App: React.FC = () => {
         selectedVoice={selectedVoice}
         manualReferenceId={manualReferenceId}
         favorites={favorites}
+        manualVoices={manualVoices}
         onClose={() => setVoiceDrawerOpen(false)}
         onSelectVoice={setSelectedVoice}
         onManualReferenceIdChange={setManualReferenceId}
         onToggleFavorite={handleToggleFavorite}
+        onSaveManualVoice={handleSaveManualVoice}
+        onRemoveManualVoice={handleRemoveManualVoice}
       />
 
       {/* Slide-over History Drawer */}

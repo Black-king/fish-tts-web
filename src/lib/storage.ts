@@ -3,6 +3,7 @@ import type { AudioFormat, Mp3Bitrate, VoiceModel } from '../types';
 const API_KEY_STORAGE_KEY = 'fish_herbarium_api_key_v1';
 const REMEMBER_KEY_FLAG = 'fish_herbarium_remember_key_v1';
 const FAVORITE_VOICES_KEY = 'fish_herbarium_favorite_voices_v1';
+const MANUAL_VOICES_KEY = 'fish_aquarium_manual_voices_v1';
 const PREFS_STORAGE_KEY = 'fish_aquarium_prefs_v1';
 
 export interface StudioPreferences {
@@ -68,6 +69,41 @@ export function loadFavoriteVoices(): VoiceModel[] {
 export function saveFavoriteVoices(voices: VoiceModel[]): void {
   try {
     localStorage.setItem(FAVORITE_VOICES_KEY, JSON.stringify(voices));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadManualVoices(): VoiceModel[] {
+  try {
+    const raw = localStorage.getItem(MANUAL_VOICES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const valid: VoiceModel[] = [];
+    for (const item of parsed) {
+      if (
+        item &&
+        typeof item === 'object' &&
+        typeof item._id === 'string' &&
+        item._id.trim() &&
+        typeof item.title === 'string' &&
+        !seen.has(item._id)
+      ) {
+        seen.add(item._id);
+        valid.push(item as VoiceModel);
+      }
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
+export function saveManualVoices(voices: VoiceModel[]): void {
+  try {
+    localStorage.setItem(MANUAL_VOICES_KEY, JSON.stringify(voices));
   } catch {
     // Ignore storage quota errors
   }

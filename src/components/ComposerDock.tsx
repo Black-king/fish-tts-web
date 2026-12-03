@@ -1,19 +1,23 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Dices,
   Eraser,
   Loader2,
   Maximize2,
   Minimize2,
+  Plus,
   SlidersHorizontal,
   Square,
   Waves,
 } from 'lucide-react';
 import { estimateUtf8BytesAndCost } from '../lib/models';
 import {
+  ALL_EMOTION_TAGS,
   DRIFT_BOTTLE_SCRIPTS,
   EMOTION_TAGS,
+  TAG_CATEGORIES,
   insertTagAtCursor,
+  tokenizeScriptText,
   type EmotionTagItem,
 } from '../lib/promptsAndTags';
 import type { AudioFormat, Mp3Bitrate } from '../types';
@@ -72,13 +76,30 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
   onCancelSynthesize,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const highlightRef = useRef<HTMLDivElement | null>(null);
+  const editorWrapRef = useRef<HTMLDivElement | null>(null);
   const knobsAnchorRef = useRef<HTMLDivElement | null>(null);
+  const tagsAnchorRef = useRef<HTMLDivElement | null>(null);
   const [knobsOpen, setKnobsOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const [bottleIdx, setBottleIdx] = useState(1);
 
   const estimate = estimateUtf8BytesAndCost(text, selectedModel);
+  const highlightedSegments = useMemo(() => tokenizeScriptText(text), [text]);
 
-  // Auto-grow textarea smoothly with text content up to comfortable viewport cap
+  const syncMirrorGeometry = () => {
+    const el = textareaRef.current;
+    const mirror = highlightRef.current;
+    if (!el || !mirror) return;
+    const scrollbarWidth = Math.max(0, el.offsetWidth - el.clientWidth);
+    mirror.style.width =
+      scrollbarWidth > 0 ? `calc(100% - ${scrollbarWidth}px)` : '100%';
+    mirror.style.height = `${el.clientHeight}px`;
+    mirror.scrollTop = el.scrollTop;
+    mirror.scrollLeft = el.scrollLeft;
+  };
+
+  // Auto-grow textarea & lock highlight mirror to exact textarea clientWidth/clientHeight
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -90,7 +111,18 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
     el.style.height = 'auto';
     const nextH = Math.min(maxH, Math.max(minH, el.scrollHeight));
     el.style.height = `${nextH}px`;
+    syncMirrorGeometry();
   }, [text, expanded]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      syncMirrorGeometry();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
@@ -100,10 +132,19 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
       ) {
         setKnobsOpen(false);
       }
+      const target = e.target as Node;
+      if (
+        tagsAnchorRef.current &&
+        !tagsAnchorRef.current.contains(target) &&
+        !(editorWrapRef.current && editorWrapRef.current.contains(target))
+      ) {
+        setTagsOpen(false);
+      }
     };
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (knobsOpen) setKnobsOpen(false);
+        if (tagsOpen) setTagsOpen(false);
+        else if (knobsOpen) setKnobsOpen(false);
         else if (expanded) onExpandedChange(false);
       }
     };
@@ -113,28 +154,88 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
       document.removeEventListener('mousedown', onOutside);
       document.removeEventListener('keydown', onEsc);
     };
-  }, [knobsOpen, expanded, onExpandedChange]);
+  }, [knobsOpen, tagsOpen, expanded, onExpandedChange]);
+
+  const applyUndoableEdit = (
+    replaceStart: number,
+    replaceEnd: number,
+    replacement: string,
+    expectedText: string,
+    nextSelStart: number,
+    nextSelEnd: number,
+  ) => {
+    const el = textareaRef.current;
+    if (!el) {
+      onTextChange(expectedText);
+      onTypingPulse();
+      return;
+    }
+
+    const savedScrollTop = el.scrollTop;
+    let appliedViaNativeUndo = false;
+
+    try {
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(replaceStart, replaceEnd);
+      if (typeof document.execCommand === 'function') {
+        const ok =
+          replacement === ''
+            ? document.execCommand('delete', false)
+            : document.execCommand('insertText', false, replacement);
+        if (ok && el.value === expectedText) {
+          appliedViaNativeUndo = true;
+        }
+      }
+    } catch {
+      appliedViaNativeUndo = false;
+    }
+
+    if (!appliedViaNativeUndo) {
+      onTextChange(expectedText);
+      onTypingPulse();
+    }
+
+    requestAnimationFrame(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus({ preventScroll: true });
+        textareaRef.current.setSelectionRange(nextSelStart, nextSelEnd);
+        textareaRef.current.scrollTop = savedScrollTop;
+        syncMirrorGeometry();
+      }
+    });
+  };
 
   const handleInsertTag = (tag: EmotionTagItem) => {
     const el = textareaRef.current;
     const start = el ? el.selectionStart : text.length;
     const end = el ? el.selectionEnd : text.length;
-    const savedScrollTop = el ? el.scrollTop : 0;
 
     const res = insertTagAtCursor(text, start, end, tag);
-    onTextChange(res.nextText);
-    onTypingPulse();
+    if (tag.kind === 'wrap' && tag.wrapOpen && tag.wrapClose) {
+      const inner = text.slice(start, end) || tag.placeholder || '悄悄告诉你';
+      applyUndoableEdit(
+        start,
+        end,
+        `${tag.wrapOpen}${inner}${tag.wrapClose}`,
+        res.nextText,
+        res.nextCursorStart,
+        res.nextCursorEnd,
+      );
+      return;
+    }
 
-    requestAnimationFrame(() => {
-      if (textareaRef.current) {
-        textareaRef.current.focus({ preventScroll: true });
-        textareaRef.current.setSelectionRange(
-          res.nextCursorStart,
-          res.nextCursorEnd,
-        );
-        textareaRef.current.scrollTop = savedScrollTop;
-      }
-    });
+    applyUndoableEdit(
+      start,
+      start,
+      tag.token,
+      res.nextText,
+      res.nextCursorStart,
+      res.nextCursorEnd,
+    );
+  };
+
+  const handleClearText = () => {
+    applyUndoableEdit(0, text.length, '', '', 0, 0);
   };
 
   const handleRandomScript = () => {
@@ -143,39 +244,132 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
       idx = (idx + 1) % DRIFT_BOTTLE_SCRIPTS.length;
     }
     setBottleIdx((idx + 1) % DRIFT_BOTTLE_SCRIPTS.length);
-    onTextChange(DRIFT_BOTTLE_SCRIPTS[idx].text);
-    onTypingPulse();
-    textareaRef.current?.focus();
+    const nextScript = DRIFT_BOTTLE_SCRIPTS[idx].text;
+    applyUndoableEdit(
+      0,
+      text.length,
+      nextScript,
+      nextScript,
+      nextScript.length,
+      nextScript.length,
+    );
   };
 
   return (
     <div className={`composer-dock ${expanded ? 'is-expanded' : ''}`}>
-      {/* Top slim bar: direct 1-click emotion strip + expand/clear utility */}
+      {/* Top slim bar: direct 1-click emotion strip + tag library + expand/clear utility */}
       <div className="composer-top-strip">
         <div className="emotion-strip" role="toolbar" aria-label="快捷情绪标签">
           {EMOTION_TAGS.map((tag) => (
             <button
               key={tag.id}
               type="button"
-              className="emotion-pill"
+              className={`emotion-pill is-${tag.category}`}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleInsertTag(tag)}
-              title={`${tag.hint} · 插入 ${tag.kind === 'wrap' ? '<whisper>...</whisper>' : tag.token.trim()}`}
+              title={`${tag.hint} · 插入 ${tag.kind === 'wrap' ? `${tag.wrapOpen}...${tag.wrapClose}` : tag.token.trim()}`}
             >
+              <span className={`emotion-dot is-${tag.category}`} aria-hidden="true" />
               {tag.label}
             </button>
           ))}
         </div>
 
         <div className="composer-top-actions">
+          <div className="popover-anchor" ref={tagsAnchorRef}>
+            <button
+              type="button"
+              className={`emotion-pill emotion-more-btn ${tagsOpen ? 'is-active' : ''}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setTagsOpen((prev) => !prev);
+                setKnobsOpen(false);
+              }}
+              title="展开全部拟声、情绪、停顿与局部包裹标签"
+              aria-expanded={tagsOpen}
+              aria-label="更多拟声与情绪标签"
+            >
+              <Plus size={12} />
+              更多
+            </button>
+
+            {tagsOpen && (
+              <div
+                className="popover-panel tag-library-popover"
+                role="dialog"
+                aria-label="情绪与拟声标签库"
+              >
+                <div className="popover-head">
+                  <div>
+                    <div className="popover-title">拟声与情绪标签库</div>
+                    <div className="tag-library-sub">
+                      点击插入光标处 · 也可直接手写任意 [自然语言]
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="mini-action-btn"
+                    onClick={() => setTagsOpen(false)}
+                    aria-label="关闭标签库"
+                  >
+                    完成
+                  </button>
+                </div>
+
+                <div className="tag-library-groups">
+                  {TAG_CATEGORIES.map((cat) => {
+                    const items = ALL_EMOTION_TAGS.filter(
+                      (item) => item.category === cat.id,
+                    );
+                    return (
+                      <div key={cat.id} className="tag-library-group">
+                        <div className="tag-library-group-head">
+                          <span
+                            className={`emotion-dot is-${cat.id}`}
+                            aria-hidden="true"
+                          />
+                          <span className="tag-library-group-title">
+                            {cat.label}
+                          </span>
+                          <span className="tag-library-group-desc">
+                            {cat.description}
+                          </span>
+                        </div>
+                        <div className="tag-library-grid">
+                          {items.map((tag) => {
+                            const codeLabel =
+                              tag.kind === 'wrap'
+                                ? `${tag.wrapOpen}`
+                                : tag.token.trim();
+                            return (
+                              <button
+                                key={tag.id}
+                                type="button"
+                                className={`tag-library-chip is-${tag.category}`}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => handleInsertTag(tag)}
+                                title={`${tag.hint} · 插入 ${tag.kind === 'wrap' ? `${tag.wrapOpen}...${tag.wrapClose}` : tag.token.trim()}`}
+                              >
+                                <span className="tag-chip-label">{tag.label}</span>
+                                <span className="tag-chip-code">{codeLabel}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
           {text && (
             <button
               type="button"
               className="dock-mini-icon"
-              onClick={() => {
-                onTextChange('');
-                textareaRef.current?.focus();
-              }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleClearText}
               title="清空文案"
               aria-label="清空文案"
             >
@@ -194,28 +388,49 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
         </div>
       </div>
 
-      <textarea
-        ref={textareaRef}
-        className="composer-textarea"
-        value={text}
-        onChange={(e) => {
-          onTextChange(e.target.value);
-          onTypingPulse();
-        }}
-        onKeyDown={(e) => {
-          if (
-            (e.ctrlKey || e.metaKey) &&
-            e.key === 'Enter' &&
-            canSynthesize &&
-            !synthesizing
-          ) {
-            e.preventDefault();
-            onSynthesize();
-          }
-        }}
-        placeholder="写下或粘贴想转换的文案… 点上方情绪标签可直接在光标处插入"
-        aria-label="需要转换的文本内容"
-      />
+      <div className="composer-editor-wrap" ref={editorWrapRef}>
+        <div
+          ref={highlightRef}
+          className="composer-highlight-layer"
+          aria-hidden="true"
+        >
+          {highlightedSegments.map((seg, i) =>
+            seg.kind === 'text' ? (
+              <React.Fragment key={i}>{seg.text}</React.Fragment>
+            ) : (
+              <span key={i} className={`script-tok tok-${seg.kind}`}>
+                {seg.text}
+              </span>
+            ),
+          )}
+          {text.endsWith('\n') ? '\u200b' : null}
+        </div>
+
+        <textarea
+          ref={textareaRef}
+          className="composer-textarea"
+          value={text}
+          spellCheck={false}
+          onScroll={() => syncMirrorGeometry()}
+          onChange={(e) => {
+            onTextChange(e.target.value);
+            onTypingPulse();
+          }}
+          onKeyDown={(e) => {
+            if (
+              (e.ctrlKey || e.metaKey) &&
+              e.key === 'Enter' &&
+              canSynthesize &&
+              !synthesizing
+            ) {
+              e.preventDefault();
+              onSynthesize();
+            }
+          }}
+          placeholder="写下或粘贴想转换的文案… 点上方标签可直接在光标处插入"
+          aria-label="需要转换的文本内容"
+        />
+      </div>
 
       <div className="composer-footer">
         <div className="composer-tools-left">

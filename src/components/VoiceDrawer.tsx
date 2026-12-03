@@ -7,6 +7,7 @@ import {
   Search,
   Square,
   Star,
+  Trash2,
   X,
 } from 'lucide-react';
 import { getVoiceModelById, listVoiceModels } from '../lib/fishApi';
@@ -21,10 +22,13 @@ interface VoiceDrawerProps {
   selectedVoice: VoiceModel | null;
   manualReferenceId: string;
   favorites: VoiceModel[];
+  manualVoices?: VoiceModel[];
   onClose: () => void;
   onSelectVoice: (voice: VoiceModel | null) => void;
   onManualReferenceIdChange: (id: string) => void;
   onToggleFavorite: (voice: VoiceModel) => void;
+  onSaveManualVoice?: (voice: VoiceModel) => void;
+  onRemoveManualVoice?: (id: string) => void;
 }
 
 const LANG_STORAGE_KEY = 'fish_aquarium_voice_lang_v1';
@@ -64,10 +68,13 @@ export const VoiceDrawer: React.FC<VoiceDrawerProps> = ({
   selectedVoice,
   manualReferenceId,
   favorites,
+  manualVoices = [],
   onClose,
   onSelectVoice,
   onManualReferenceIdChange,
   onToggleFavorite,
+  onSaveManualVoice,
+  onRemoveManualVoice,
 }) => {
   const [tab, setTab] = useState<DrawerTab>('community');
   const [query, setQuery] = useState('');
@@ -106,6 +113,10 @@ export const VoiceDrawer: React.FC<VoiceDrawerProps> = ({
       // Ignore storage error
     }
   }, [language]);
+
+  useEffect(() => {
+    setManualInput(manualReferenceId);
+  }, [manualReferenceId]);
 
   useEffect(() => {
     if (!open) stopPreview();
@@ -198,29 +209,156 @@ export const VoiceDrawer: React.FC<VoiceDrawerProps> = ({
       setManualHint(null);
       return;
     }
+    const existingVoice =
+      manualVoices.find((v) => v._id === trimmed) ??
+      favorites.find((v) => v._id === trimmed);
+    const fallbackVoice: VoiceModel = existingVoice ?? {
+      _id: trimmed,
+      title: `ID:${trimmed.slice(0, 8)}…`,
+    };
+
     onManualReferenceIdChange(trimmed);
     setManualHint(null);
     if (!apiKey.trim()) {
-      onSelectVoice({ _id: trimmed, title: `ID:${trimmed.slice(0, 8)}…` });
-      setManualHint('已装载 ID');
+      onSelectVoice(fallbackVoice);
+      onSaveManualVoice?.(fallbackVoice);
+      setManualHint('已装载并保存该 ID');
       return;
     }
     setLookingUp(true);
     try {
       const found = await getVoiceModelById(apiKey, trimmed);
       onSelectVoice(found);
-      setManualHint(`已识别：${found.title}`);
+      onSaveManualVoice?.(found);
+      setManualHint(`已识别并保存：${found.title}`);
     } catch {
-      onSelectVoice({ _id: trimmed, title: `ID:${trimmed.slice(0, 8)}…` });
-      setManualHint('已直接绑定该 ID');
+      onSelectVoice(fallbackVoice);
+      onSaveManualVoice?.(fallbackVoice);
+      setManualHint('已直接绑定并保存该 ID');
     } finally {
       setLookingUp(false);
     }
   };
 
-  const activeId = selectedVoice?._id ?? manualReferenceId;
+  const activeId = selectedVoice?._id || manualReferenceId;
   const favSet = new Set(favorites.map((v) => v._id));
   const listToShow = tab === 'favorites' ? favorites : voices;
+
+  const renderVoiceGrid = (items: VoiceModel[], isManualList = false) => (
+    <div className="voice-gallery-grid">
+      {items.map((voice) => {
+        const isSelected = activeId === voice._id;
+        const isFav = favSet.has(voice._id);
+        const hasSample = Boolean(voice.samples?.some((s) => s.audio));
+        const isPreviewing = previewId === voice._id;
+        const coverUrl = resolveFishAssetUrl(voice.cover_image);
+
+        return (
+          <div
+            key={voice._id}
+            className={`voice-tile ${isSelected ? 'is-active' : ''}`}
+            onClick={() => {
+              onSelectVoice(voice);
+              if (isManualList) {
+                onManualReferenceIdChange(voice._id);
+                setManualInput(voice._id);
+              } else {
+                onManualReferenceIdChange('');
+              }
+              onClose();
+            }}
+          >
+            <div className="voice-tile-cover">
+              {coverUrl ? (
+                <img
+                  src={coverUrl}
+                  alt={voice.title}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className="voice-tile-fallback">
+                  <Mic size={24} />
+                </div>
+              )}
+              <div className="voice-tile-vignette" />
+
+              {isSelected && (
+                <span className="voice-tile-active-tag">
+                  <Check size={11} /> 使用中
+                </span>
+              )}
+
+              <button
+                type="button"
+                className={`voice-tile-star ${isFav ? 'is-fav' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite(voice);
+                }}
+                title={isFav ? '取消收藏' : '收藏'}
+                aria-label={isFav ? '取消收藏' : '收藏'}
+              >
+                <Star size={13} fill={isFav ? 'currentColor' : 'none'} />
+              </button>
+
+              {isManualList && onRemoveManualVoice && (
+                <button
+                  type="button"
+                  className="voice-tile-remove"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (previewId === voice._id) stopPreview();
+                    onRemoveManualVoice(voice._id);
+                  }}
+                  title="从手动列表中移除"
+                  aria-label="移除手动音色"
+                >
+                  <Trash2 size={12} />
+                </button>
+              )}
+
+              {hasSample && (
+                <button
+                  type="button"
+                  className={`voice-tile-play ${isPreviewing ? 'is-playing' : ''}`}
+                  onClick={(e) => togglePreview(voice, e)}
+                  title={isPreviewing ? '停止试听' : '试听原声'}
+                  aria-label={isPreviewing ? '停止试听' : '试听原声'}
+                >
+                  {isPreviewing ? (
+                    <Square size={11} fill="currentColor" />
+                  ) : (
+                    <Play size={12} fill="currentColor" style={{ marginLeft: 1 }} />
+                  )}
+                </button>
+              )}
+            </div>
+
+            <div className="voice-tile-footer">
+              <div
+                className="voice-tile-title"
+                title={isManualList ? `${voice.title} (${voice._id})` : voice.title}
+              >
+                {voice.title}
+              </div>
+              <div className="voice-tile-meta">
+                <span title={voice._id}>
+                  {voice.languages?.[0] ??
+                    (isManualList ? voice._id.slice(0, 8) : 'multi')}
+                </span>
+                {typeof voice.task_count === 'number' && (
+                  <span>{formatCount(voice.task_count)}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
@@ -263,7 +401,10 @@ export const VoiceDrawer: React.FC<VoiceDrawerProps> = ({
                 ['community', '社区精选'],
                 ['mine', '我的'],
                 ['favorites', `收藏 ${favorites.length}`],
-                ['manual', '手动 ID'],
+                [
+                  'manual',
+                  manualVoices.length > 0 ? `手动 ID ${manualVoices.length}` : '手动 ID',
+                ],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -349,6 +490,19 @@ export const VoiceDrawer: React.FC<VoiceDrawerProps> = ({
                   {manualHint}
                 </div>
               )}
+
+              {manualVoices.length > 0 ? (
+                <>
+                  <div className="manual-section-header">
+                    <span>已保存的手动音色 ({manualVoices.length})</span>
+                  </div>
+                  {renderVoiceGrid(manualVoices, true)}
+                </>
+              ) : (
+                <div className="empty-hint">
+                  应用过的手动 ID 会自动保存在这里，切换其他音色也不丢失
+                </div>
+              )}
             </div>
           ) : loading && listToShow.length === 0 ? (
             <div className="empty-hint">
@@ -368,92 +522,7 @@ export const VoiceDrawer: React.FC<VoiceDrawerProps> = ({
             </div>
           ) : (
             <>
-              <div className="voice-gallery-grid">
-                {listToShow.map((voice) => {
-                  const isSelected = activeId === voice._id;
-                  const isFav = favSet.has(voice._id);
-                  const hasSample = Boolean(voice.samples?.some((s) => s.audio));
-                  const isPreviewing = previewId === voice._id;
-                  const coverUrl = resolveFishAssetUrl(voice.cover_image);
-
-                  return (
-                    <div
-                      key={voice._id}
-                      className={`voice-tile ${isSelected ? 'is-active' : ''}`}
-                      onClick={() => {
-                        onSelectVoice(voice);
-                        onManualReferenceIdChange(voice._id);
-                        onClose();
-                      }}
-                    >
-                      <div className="voice-tile-cover">
-                        {coverUrl ? (
-                          <img
-                            src={coverUrl}
-                            alt={voice.title}
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          <div className="voice-tile-fallback">
-                            <Mic size={24} />
-                          </div>
-                        )}
-                        <div className="voice-tile-vignette" />
-
-                        {isSelected && (
-                          <span className="voice-tile-active-tag">
-                            <Check size={11} /> 使用中
-                          </span>
-                        )}
-
-                        <button
-                          type="button"
-                          className={`voice-tile-star ${isFav ? 'is-fav' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleFavorite(voice);
-                          }}
-                          title={isFav ? '取消收藏' : '收藏'}
-                          aria-label={isFav ? '取消收藏' : '收藏'}
-                        >
-                          <Star size={13} fill={isFav ? 'currentColor' : 'none'} />
-                        </button>
-
-                        {hasSample && (
-                          <button
-                            type="button"
-                            className={`voice-tile-play ${isPreviewing ? 'is-playing' : ''}`}
-                            onClick={(e) => togglePreview(voice, e)}
-                            title={isPreviewing ? '停止试听' : '试听原声'}
-                            aria-label={isPreviewing ? '停止试听' : '试听原声'}
-                          >
-                            {isPreviewing ? (
-                              <Square size={11} fill="currentColor" />
-                            ) : (
-                              <Play size={12} fill="currentColor" style={{ marginLeft: 1 }} />
-                            )}
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="voice-tile-footer">
-                        <div className="voice-tile-title" title={voice.title}>
-                          {voice.title}
-                        </div>
-                        <div className="voice-tile-meta">
-                          <span>{voice.languages?.[0] ?? 'multi'}</span>
-                          {typeof voice.task_count === 'number' && (
-                            <span>{formatCount(voice.task_count)}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              {renderVoiceGrid(listToShow, false)}
 
               {(tab === 'community' || tab === 'mine') && voices.length < total && (
                 <button

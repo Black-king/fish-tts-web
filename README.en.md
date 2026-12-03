@@ -13,7 +13,7 @@
     <img alt="React 19" height="20" src="https://img.shields.io/badge/React-19-128c88?style=flat-square&logo=react&logoColor=white" />
     <img alt="Vite 6" height="20" src="https://img.shields.io/badge/Vite-6-0d6c7d?style=flat-square&logo=vite&logoColor=white" />
     <img alt="TypeScript Strict" height="20" src="https://img.shields.io/badge/TypeScript-Strict-154d69?style=flat-square&logo=typescript&logoColor=white" />
-    <img alt="Vitest" height="20" src="https://img.shields.io/badge/Tests-16%20Passed-0f8a75?style=flat-square&logo=vitest&logoColor=white" />
+    <img alt="Vitest" height="20" src="https://img.shields.io/badge/Tests-24%20Passed-0f8a75?style=flat-square&logo=vitest&logoColor=white" />
     <img alt="MIT License" height="20" src="https://img.shields.io/badge/License-MIT-0b4f6c?style=flat-square" />
   </p>
 
@@ -49,8 +49,8 @@
 | **🌊 Sunlit Living Aquarium** | Multi-layer parallax canvas with water-surface caustics, swaying kelp silhouettes, and watercolor silk-finned koi — click anywhere in the water to spawn ripples and interact with the fish. |
 | **🫧 Audio-Reactive Voice Orb** | Centerpiece glass medallion frames your active voice portrait; during playback, Web Audio `AnalyserNode` drives live concentric sound rings and fish motion in real time. |
 | **🧭 Key Check & Free Detection** | Queries your wallet credit & package balance at zero cost; compact model dropdown clearly marks **FREE** vs **PRO** engines with one-click live latency probes (ms) and custom model ID support. |
-| **🎙️ 3-Column Voice Gallery** | Browse Community voices (search + language filter), My Voices, local Favorites, or paste any 32-char `reference_id`, with zero-cost sample previews directly on each card. |
-| **✍️ Expandable Long-Script Dock** | Auto-growing editor with one-click full-sheet expansion (`Esc` to collapse) and a single-row bar for all 9 native Fish Audio emotion tags (`[laughing]`, `[whispering]`, `<whisper>`, etc.). |
+| **🎙️ 3-Column Voice Gallery** | Browse Community voices (search + language filter), My Voices, local Favorites, or paste any 32-char `reference_id` — applied manual IDs are automatically saved locally as reusable cards (one-click switch, favorite, preview & remove), with zero-cost sample previews directly on each card. |
+| **✍️ Color-Coded Tag Editor** | Auto-growing script dock with **4-color inline tag highlighting** (sound effects, emotions, pauses, S3 scoped tags & free-form `[natural language]` cues) and native `Ctrl+Z` undo; 9 pinned quick pills plus a stay-open **`+ More`** grouped library of 33 Fish Audio tags and one-click full-sheet expansion (`Esc` to collapse). |
 | **💾 Persistent Local Audio Vault** | Browser-native **IndexedDB** automatically stores your last 30 synthesized clips (text, voice, model, custom label) across reloads for A/B replay and one-click download. |
 
 ---
@@ -137,7 +137,7 @@ Requirements: `Node.js 18+`
 npm install       # Install dependencies
 npm run dev       # Start local dev server (built-in /api/fish proxy)
 npm run typecheck # Run strict TypeScript check
-npm test          # Run all 16 Vitest unit tests
+npm test          # Run all 24 Vitest unit tests
 npm run build     # Build production bundle
 ```
 
@@ -162,8 +162,8 @@ fish-tts-web/
 │   ├── lib/
 │   │   ├── fishApi.ts             # Fish Audio API client
 │   │   ├── models.ts              # Engine catalog, free/paid evaluation & UTF-8 cost calc
-│   │   ├── promptsAndTags.ts      # Cursor tag insertion & sample scripts
-│   │   ├── storage.ts             # LocalStorage key, favorites & studio preferences
+│   │   ├── promptsAndTags.ts      # 33 emotion/sound tags, highlight tokenizer & sample scripts
+│   │   ├── storage.ts             # LocalStorage key, favorites, saved manual IDs & preferences
 │   │   └── audioVault.ts          # IndexedDB persistent local audio vault
 │   └── styles/aquarium.css        # Optical sea-glass design system & responsive styles
 ├── vercel.json                    # Vercel build, rewrites & security headers

@@ -13,7 +13,7 @@
     <img alt="React 19" height="20" src="https://img.shields.io/badge/React-19-128c88?style=flat-square&logo=react&logoColor=white" />
     <img alt="Vite 6" height="20" src="https://img.shields.io/badge/Vite-6-0d6c7d?style=flat-square&logo=vite&logoColor=white" />
     <img alt="TypeScript Strict" height="20" src="https://img.shields.io/badge/TypeScript-Strict-154d69?style=flat-square&logo=typescript&logoColor=white" />
-    <img alt="Vitest" height="20" src="https://img.shields.io/badge/Tests-16%20Passed-0f8a75?style=flat-square&logo=vitest&logoColor=white" />
+    <img alt="Vitest" height="20" src="https://img.shields.io/badge/Tests-24%20Passed-0f8a75?style=flat-square&logo=vitest&logoColor=white" />
     <img alt="MIT License" height="20" src="https://img.shields.io/badge/License-MIT-0b4f6c?style=flat-square" />
   </p>
 
@@ -49,8 +49,8 @@
 | **🌊 动态海洋声场舞台** | 多景深阳光海域画布（水面波光焦散、海底摇曳海草、远近分层游动的柔光锦鲤与上升气泡），点击水面可与游鱼互动。 |
 | **🫧 声音水珠 & 实时声波** | 中央悬浮玻璃水珠直显所选音色封面；播放语音时通过 Web Audio API `AnalyserNode` 驱动同心液态声波光环实时共振。 |
 | **🧭 Key 检测与免费识别** | 连接 Key 后零消耗查询账户余额、免费赠金与套餐余量；顶部下拉区分 **FREE 免费档** 与 **PRO 付费档**，支持 1 字节实测探测权限与延迟（ms）。 |
-| **🎙️ 3 列参考音色画廊** | 浏览社区精选（默认中文优先，支持多语种与关键词搜索）、我的音色、本地收藏或手动 `reference_id`，支持零消耗原声样本试听。 |
-| **✍️ 长文大稿纸 & 情绪条** | 文案框随字数自动撑高并支持一键展开大稿纸；9 个原生情绪标签（`[laughing]`、`[whispering]`、`<whisper>` 等）平铺一排一步插入，不跳滚动条。 |
+| **🎙️ 3 列参考音色画廊** | 浏览社区精选（默认中文优先，支持多语种与关键词搜索）、我的音色、本地收藏或手动 `reference_id`；应用过的手动 ID 自动持久化为卡片（支持一键切回、收藏、试听与移除，切换其他音色不丢失），全列表支持零消耗原声样本试听。 |
+| **✍️ 彩色标签稿纸 & 拟声库** | 文案框支持 **4 色语义高亮**（拟声动作、情绪语气、节奏停顿、S3 局部包裹标签与手写 `[自然语言]` 自动着色）并完整保留原生 `Ctrl+Z` 撤回；顶栏 9 个高频快捷标签 + **`+ 更多`** 浮层收纳 33 个官方标签，边改文案边插标签弹窗不消失，支持一键展开大稿纸。 |
 | **💾 本地持久化音频库** | 浏览器原生 **IndexedDB** 自动留存最近 30 条合成音频（含文案、音色、模型与重命名），刷新不丢，支持随时对比重听、下载与一键清空。 |
 
 ---
@@ -137,7 +137,7 @@ flowchart LR
 npm install      # 安装依赖
 npm run dev      # 启动本地开发服务器（内置 /api/fish 同源代理）
 npm run typecheck # TypeScript 严格类型检查
-npm test         # 运行全部 16 项 Vitest 单元测试
+npm test         # 运行全部 24 项 Vitest 单元测试
 npm run build    # 生产构建
 ```
 
@@ -162,8 +162,8 @@ fish-tts-web/
 │   ├── lib/
 │   │   ├── fishApi.ts             # Fish Audio API 客户端
 │   │   ├── models.ts              # 引擎目录、免费判定与 UTF-8 计费估算
-│   │   ├── promptsAndTags.ts      # 情绪标签光标插入与试音文案
-│   │   ├── storage.ts             # API Key、收藏音色与偏好持久化
+│   │   ├── promptsAndTags.ts      # 33 个拟声/情绪标签库、高亮分词与试音文案
+│   │   ├── storage.ts             # API Key、收藏音色、手动 ID 列表与偏好持久化
 │   │   └── audioVault.ts          # IndexedDB 本地音频持久化库
 │   └── styles/aquarium.css        # 海玻璃材质与全站响应式样式
 ├── vercel.json                    # Vercel 构建、路由重写与安全响应头

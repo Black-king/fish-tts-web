@@ -591,11 +591,13 @@ export const App: React.FC = () => {
         open={historyDrawerOpen}
         recordings={recordings}
         activeRecordingId={activeRecording?.id ?? null}
+        isPlaying={isPlaying}
         onClose={() => setHistoryDrawerOpen(false)}
         onSelect={(rec, autoPlay) => {
           setActiveRecordingId(rec.id);
           if (autoPlay) setPlayTrigger((n) => n + 1);
         }}
+        onTogglePlay={() => setToggleTrigger((n) => n + 1)}
         onRename={handleRename}
         onDownload={handleDownload}
         onDelete={handleDelete}

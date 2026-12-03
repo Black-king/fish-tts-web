@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Download, Pencil, Play, Trash2, X } from 'lucide-react';
+import { Check, Download, Pause, Pencil, Play, Trash2, X } from 'lucide-react';
 import type { SpecimenRecording } from '../types';
 
 interface HistoryDrawerProps {
   open: boolean;
   recordings: SpecimenRecording[];
   activeRecordingId: string | null;
+  isPlaying?: boolean;
   onClose: () => void;
   onSelect: (rec: SpecimenRecording, autoPlay?: boolean) => void;
+  onTogglePlay?: () => void;
   onRename: (id: string, label: string) => void;
   onDownload: (rec: SpecimenRecording) => void;
   onDelete: (id: string) => void;
@@ -23,8 +25,10 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   open,
   recordings,
   activeRecordingId,
+  isPlaying = false,
   onClose,
   onSelect,
+  onTogglePlay,
   onRename,
   onDownload,
   onDelete,
@@ -84,12 +88,15 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
           ) : (
             recordings.map((rec) => {
               const isActive = rec.id === activeRecordingId;
+              const isItemPlaying = isActive && isPlaying;
               const isEditing = editingId === rec.id;
 
               return (
                 <div
                   key={rec.id}
-                  className={`history-card-clean ${isActive ? 'is-active' : ''}`}
+                  className={`history-card-clean ${isActive ? 'is-active' : ''} ${
+                    isItemPlaying ? 'is-playing' : ''
+                  }`}
                 >
                   <div
                     style={{
@@ -150,14 +157,31 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button
                         type="button"
-                        className="icon-circle-btn"
+                        className={`icon-circle-btn history-play-btn ${
+                          isItemPlaying ? 'is-playing' : ''
+                        }`}
                         onClick={() => {
-                          onSelect(rec, true);
-                          onClose();
+                          if (isActive && onTogglePlay) {
+                            onTogglePlay();
+                          } else {
+                            onSelect(rec, true);
+                          }
                         }}
-                        title="载入并立即播放"
+                        title={
+                          isItemPlaying
+                            ? '暂停播放'
+                            : isActive
+                              ? '继续播放'
+                              : '立即播放'
+                        }
+                        aria-label={isItemPlaying ? '暂停播放' : '播放'}
+                        aria-pressed={isItemPlaying}
                       >
-                        <Play size={12} />
+                        {isItemPlaying ? (
+                          <Pause size={12} fill="currentColor" />
+                        ) : (
+                          <Play size={12} fill="currentColor" style={{ marginLeft: 1 }} />
+                        )}
                       </button>
                       <button
                         type="button"

@@ -952,13 +952,13 @@ button {
 
 .composer-textarea {
   width: 100%;
-  min-height: 84px;
+  min-height: 76px;
   border: none;
   background: transparent;
   resize: none;
   outline: none;
-  font-size: 15.5px;
-  line-height: 1.72;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--ink);
   padding: 2px 4px;
   overflow-y: auto;

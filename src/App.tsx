@@ -466,7 +466,7 @@ export const App: React.FC = () => {
         onOpenHistoryDrawer={() => setHistoryDrawerOpen(true)}
       />
 
-      {/* Sculptural centerpiece Voice Medallion Orb */}
+      {/* Sculptural centerpiece Voice Medallion Orb (auto-centers in remaining open water) */}
       <VoiceMedallion
         selectedVoice={selectedVoice}
         manualReferenceId={manualReferenceId}
@@ -474,7 +474,7 @@ export const App: React.FC = () => {
         activeRecording={activeRecording}
         isPlaying={isPlaying}
         synthesizing={synthesizing}
-        hidden={editorExpanded || text.length > 260}
+        hidden={editorExpanded}
         orbRef={orbRef}
         onTogglePlay={() => setToggleTrigger((n) => n + 1)}
         onOpenVoiceDrawer={() => setVoiceDrawerOpen(true)}

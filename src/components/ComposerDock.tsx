@@ -105,8 +105,10 @@ export const ComposerDock: React.FC<ComposerDockProps> = ({
     if (!el) return;
 
     const vh = window.innerHeight || 800;
-    const minH = expanded ? Math.max(260, Math.round(vh * 0.48)) : 76;
-    const maxH = expanded ? Math.round(vh * 0.62) : Math.round(vh * 0.32);
+    const minH = expanded ? Math.max(306, Math.round(vh * 0.48) + 46) : 122;
+    const maxH = expanded
+      ? Math.max(minH, Math.round(vh * 0.62) + 46)
+      : Math.max(minH, Math.round(vh * 0.32) + 46);
 
     el.style.height = 'auto';
     const nextH = Math.min(maxH, Math.max(minH, el.scrollHeight));

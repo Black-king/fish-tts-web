@@ -1,131 +1,164 @@
-# Fish Audio Studio · Pelagic Soundstage
+<div align="center">
+  <img src="./docs/logo.svg" width="84" height="84" alt="Fish Audio Studio Logo" />
+  <h1>Fish Audio Studio · Pelagic Soundstage</h1>
+  <p>
+    An immersive, living-aquarium web studio for the <a href="https://fish.audio">Fish Audio</a> Text-to-Speech API
+  </p>
 
-[简体中文](./README.md) | English
+  <p>
+    <a href="./README.md">简体中文</a> · <strong>English</strong>
+  </p>
 
-> An immersive, living-aquarium web studio for the [Fish Audio](https://fish.audio) Text-to-Speech API.  
-> Sunlit parallax ocean canvas · Free & paid model detection · 3-column voice gallery · Real-time audio-reactive sound rings · Offline IndexedDB audio vault · Zero-config Vercel & Cloudflare Pages edge proxy.
+  <p>
+    <img alt="React 19" height="20" src="https://img.shields.io/badge/React-19-128c88?style=flat-square&logo=react&logoColor=white" />
+    <img alt="Vite 6" height="20" src="https://img.shields.io/badge/Vite-6-0d6c7d?style=flat-square&logo=vite&logoColor=white" />
+    <img alt="TypeScript Strict" height="20" src="https://img.shields.io/badge/TypeScript-Strict-154d69?style=flat-square&logo=typescript&logoColor=white" />
+    <img alt="Vitest" height="20" src="https://img.shields.io/badge/Tests-16%20Passed-0f8a75?style=flat-square&logo=vitest&logoColor=white" />
+    <img alt="MIT License" height="20" src="https://img.shields.io/badge/License-MIT-0b4f6c?style=flat-square" />
+  </p>
 
-<p>
-  <img alt="React 19" height="20" src="https://img.shields.io/badge/React-19-128c88?style=flat-square" />
-  <img alt="Vite 6" height="20" src="https://img.shields.io/badge/Vite-6-0d6c7d?style=flat-square" />
-  <img alt="TypeScript Strict" height="20" src="https://img.shields.io/badge/TypeScript-Strict-154d69?style=flat-square" />
-  <img alt="MIT License" height="20" src="https://img.shields.io/badge/License-MIT-0f8a75?style=flat-square" />
-</p>
+  <p>
+    <a href="#-one-click-deploy">Deploy</a> ·
+    <a href="#-highlights">Features</a> ·
+    <a href="#-supported-models">Models</a> ·
+    <a href="#-security--privacy">Security</a> ·
+    <a href="#-local-development">Local Dev</a>
+  </p>
+
+  <p>
+    <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USERNAME%2Ffish-tts-web&project-name=fish-tts-web&repository-name=fish-tts-web">
+      <img alt="Deploy with Vercel" height="32" src="https://vercel.com/button" />
+    </a>
+    &nbsp;
+    <a href="#cloudflare-pages">
+      <img alt="Deploy to Cloudflare Pages" height="32" src="https://img.shields.io/badge/Cloudflare_Pages-Ready-128c88?style=for-the-badge&logo=cloudflarepages&logoColor=white" />
+    </a>
+  </p>
+
+  <br />
+
+  <img src="./docs/preview.png" alt="Fish Audio Studio Live Interface Preview" width="100%" />
+</div>
+
+<br />
+
+## ✨ Highlights
+
+| Area | What makes it shine |
+| :--- | :--- |
+| **🌊 Sunlit Living Aquarium** | Multi-layer parallax canvas with water-surface caustics, swaying kelp silhouettes, and watercolor silk-finned koi — click anywhere in the water to spawn ripples and interact with the fish. |
+| **🫧 Audio-Reactive Voice Orb** | Centerpiece glass medallion frames your active voice portrait; during playback, Web Audio `AnalyserNode` drives live concentric sound rings and fish motion in real time. |
+| **🧭 Key Check & Free Detection** | Queries your wallet credit & package balance at zero cost; compact model dropdown clearly marks **FREE** vs **PRO** engines with one-click live latency probes (ms) and custom model ID support. |
+| **🎙️ 3-Column Voice Gallery** | Browse Community voices (search + language filter), My Voices, local Favorites, or paste any 32-char `reference_id`, with zero-cost sample previews directly on each card. |
+| **✍️ Expandable Long-Script Dock** | Auto-growing editor with one-click full-sheet expansion (`Esc` to collapse) and a single-row bar for all 9 native Fish Audio emotion tags (`[laughing]`, `[whispering]`, `<whisper>`, etc.). |
+| **💾 Persistent Local Audio Vault** | Browser-native **IndexedDB** automatically stores your last 30 synthesized clips (text, voice, model, custom label) across reloads for A/B replay and one-click download. |
 
 ---
 
-## One-Click Deploy
+## 🎯 Supported Models
 
-Because Fish Audio's synthesis endpoint (`POST /v1/tts`) does not allow direct cross-origin browser requests (CORS), this project includes lightweight same-origin edge proxies out of the box. **No separate backend server or environment variables are required** — users simply enter their own Fish Audio API key in the browser.
+| Model ID | Tier | Pricing Reference | Notes |
+| :--- | :---: | :--- | :--- |
+| `s3-pro-free` | **FREE** | `$0.00` (Fair Use) | **Recommended**: Flagship free developer tier with 68 languages & inline `[emotion]` / `<whisper>` tags |
+| `s2.1-pro-free` | **FREE** | `$0.00` (Fair Use) | Reliable multilingual free developer tier for prototyping and daily testing |
+| `s3-pro` | `PRO` | `$15 / M UTF-8 bytes` | Flagship production engine with ultra-low latency and high concurrency |
+| `drama-3` | `PRO` | `$50 / M UTF-8 bytes` | Expressive narrative engine built for long-form stories and dramatic delivery |
+| `s2.1-pro` / `s2-pro` | `PRO` | `$15 / M UTF-8 bytes` | Classic S2 production models; custom model IDs are also supported for future releases |
 
-### Option 1: Deploy with Vercel (Fastest — ~1 minute)
+> [!TIP]
+> Enable **Auto-play after synthesis** in the Audio Settings popover and pair it with `Ctrl/⌘ + Enter` and `Space` for a rapid script-tweaking workflow.
 
-<p>
-  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYOUR_USERNAME%2Ffish-tts-web&project-name=fish-tts-web&repository-name=fish-tts-web">
-    <img alt="Deploy with Vercel" height="32" src="https://vercel.com/button" />
-  </a>
-</p>
+---
 
-> 💡 **Tip**: After pushing to your own GitHub repository, replace `YOUR_USERNAME/fish-tts-web` in the button link above with your own repository path so anyone can clone and deploy in one click.
+## 🚀 One-Click Deploy
 
-Manual import steps:
+> [!IMPORTANT]
+> Fish Audio's `POST /v1/tts` endpoint does not allow direct browser CORS requests. This repository bundles zero-config same-origin edge proxies for both **Vercel** and **Cloudflare Pages** — no backend setup or environment variables required.
+
+### Vercel (Fastest — ~1 minute)
+
+Click **Deploy with Vercel** at the top to clone and deploy immediately. *(After pushing to your own GitHub repo, replace `YOUR_USERNAME/fish-tts-web` in the button URL with your repo path.)*
+
+<details>
+<summary>Manual Vercel import steps</summary>
+
 1. Sign in to [Vercel](https://vercel.com/) → **Add New Project** → import this GitHub repository.
-2. Keep the default Vite settings (`vercel.json` and `api/fish/[...path].ts` Edge Function are pre-configured) and click **Deploy**.
+2. Keep the default Vite settings (`vercel.json` and `api/fish/[...path].ts` Edge Function are already configured).
+3. Click **Deploy**.
 
-### Option 2: Cloudflare Pages (Recommended — generous free tier & low latency)
+</details>
 
-1. Push this repository to your GitHub account.
-2. Open [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**, and select this repo.
-3. Set build options:
+### Cloudflare Pages
+
+1. Push this repository to GitHub.
+2. Open [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** and choose this repo.
+3. Configure build settings:
    - **Build command**: `npm run build`
    - **Build output directory**: `dist`
-4. Click **Save and Deploy**. Cloudflare automatically activates `functions/api/fish/[[path]].ts` as the same-origin edge proxy.
+4. Click **Save and Deploy** — Cloudflare automatically wires up `functions/api/fish/[[path]].ts`.
 
 ---
 
-## Key Features
+## 🔒 Security & Privacy
 
-- **Living Sunlit Ocean Soundstage**
-  - Multi-layer parallax canvas with water-surface caustic ripples, swaying deep-sea kelp silhouettes, and watercolor silk-finned koi swimming freely — click anywhere in the water to spawn ripples and interact with the fish.
-  - A floating translucent **Voice Medallion** displays your active voice portrait; during playback, the Web Audio API `AnalyserNode` drives live concentric liquid sound rings and swimming rhythm in real time.
-- **API Key Balance Check & Free-Model Detection**
-  - Connects to Fish Audio wallet endpoints at zero cost to display your live API credit balance, free credit availability, and package quota.
-  - Compact top dropdown cleanly separates **Free Tier (`s3-pro-free`, `s2.1-pro-free` · `$0`)** from **Paid Models (`s3-pro`, `drama-3`, `s2.1-pro`, `s2-pro`)**, with one-click live probes (showing real access status and latency in ms) plus custom model ID support.
-  - If a paid model returns `402` (insufficient balance), an inline toast offers a one-click switch to `s3-pro-free`.
-- **3-Column Cloud Voice Gallery**
-  - Browse **Community** voices (with search and language filters), **My Voices**, local **Favorites**, or paste any 32-character `reference_id`.
-  - Play zero-cost voice sample previews directly from each card.
-- **Long-Script Editor & 1-Click Emotion Tags**
-  - Auto-growing textarea with a one-click **Expand Sheet** mode (`Esc` to collapse) and quick clear button for comfortable long-form editing.
-  - Single-row 1-click bar for all 9 native Fish Audio direction/emotion tags (`[laughing]`, `[whispering]`, `[excited]`, `[sigh]`, `[soft tone]`, `[chuckle]`, `[gasp]`, `[pause]`, `<whisper>...</whisper>`) that inserts cleanly at the cursor without losing scroll position.
-  - Configurable output format (`MP3 / WAV / Opus`), MP3 bitrate (`64/128/192 kbps`), speed (`0.5x–2.0x`), volume gain, `temperature`, loudness normalization, auto-play after synthesis, and live UTF-8 byte cost estimation.
-- **Offline Local Audio Vault & Preference Persistence**
-  - Automatically persists your last 30 synthesized audio clips (along with text, voice, model, and custom labels) in browser **IndexedDB** so refreshing never loses your work, with one-click download and clear-all controls.
-  - Remembers your selected voice, engine, audio settings, and language preference locally.
+```mermaid
+flowchart LR
+    Browser["Browser Client<br/>Key in LocalStorage · Audio in IndexedDB"]
+    Proxy["Same-Origin Edge Proxy /api/fish/*<br/>Vercel Edge / CF Pages · Allow-List"]
+    Fish["https://api.fish.audio<br/>/v1/tts · /model · /wallet/self/*"]
 
----
-
-## Keyboard Shortcuts
-
-| Shortcut | Action |
-| :--- | :--- |
-| `Ctrl + Enter` / `⌘ + Enter` | Synthesize speech from the script editor |
-| `Space` | Play / pause current audio (when focus is outside text inputs/buttons) |
-| `Esc` | Close open drawers/popovers or collapse the expanded script editor |
-
----
-
-## Security & Privacy
-
-- **Zero server-side key storage**: Your Fish Audio API key stays strictly inside your browser (`localStorage` if "Remember" is checked, or in-memory only if unchecked). Requests pass over HTTPS through the same-origin proxy without logging, caching, or storing credentials.
-- **Strict proxy allow-list (anti-SSRF / anti-open-relay)**: `shared/fishProxy.ts` explicitly permits only the required Fish Audio endpoints and blocks arbitrary paths, URL-encoded traversal (`%2e%2e`, `%2f`), and disallowed HTTP methods with `403`:
-  - `POST /v1/tts` (capped at `256 KB` payload)
-  - `GET /model`, `GET /model/:id`
-  - `GET /wallet/self/api-credit`, `GET /wallet/self/package`
-- **Hardened headers**: Enforces `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `X-Frame-Options: DENY`.
-- **Local-only audio storage**: Synthesized audio clips live exclusively in your browser's local IndexedDB and are never uploaded to any third-party service.
-
----
-
-## Local Development & Testing
-
-Requirements: Node.js 18+
-
-```bash
-# Install dependencies
-npm install
-
-# Start local dev server (built-in /api/fish proxy)
-npm run dev
-
-# Type-check
-npm run typecheck
-
-# Run unit tests
-npm test
-
-# Production build
-npm run build
+    Browser -- "HTTPS · Pass-Through Bearer Key" --> Proxy
+    Proxy -- "Strict Allow-List · Zero Logging" --> Fish
+    Fish -- "Audio Stream / JSON" --> Proxy
+    Proxy --> Browser
 ```
 
+- **Zero server-side key persistence**: Your Fish Audio API key stays strictly inside your browser (`localStorage` if remembered, or memory-only). Edge functions forward `Authorization` over HTTPS with zero logging or caching.
+- **Strict allow-list (anti-SSRF / anti-open-relay)**: [shared/fishProxy.ts](./shared/fishProxy.ts) permits only `POST /v1/tts` (capped at `256 KB`), `GET /model`, `GET /model/:id`, `GET /wallet/self/api-credit`, and `GET /wallet/self/package`, rejecting encoded traversal (`%2e%2e`, `%2f`) and disallowed methods with `403`.
+- **Hardened headers**: Applies `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `X-Frame-Options: DENY`.
+
 ---
 
-## Project Structure
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut | Action |
+| :---: | :--- |
+| `Ctrl + Enter` / `⌘ + Enter` | Synthesize speech from the script editor |
+| `Space` | Play / pause current audio (when focus is outside inputs/buttons) |
+| `Esc` | Close open drawers/popovers or collapse the expanded editor sheet |
+
+---
+
+## 💻 Local Development
+
+Requirements: `Node.js 18+`
+
+```bash
+npm install       # Install dependencies
+npm run dev       # Start local dev server (built-in /api/fish proxy)
+npm run typecheck # Run strict TypeScript check
+npm test          # Run all 16 Vitest unit tests
+npm run build     # Build production bundle
+```
+
+<details>
+<summary>📂 View project directory structure</summary>
 
 ```text
 fish-tts-web/
 ├── api/fish/[...path].ts          # Vercel Edge same-origin proxy
 ├── functions/api/fish/[[path]].ts # Cloudflare Pages Function proxy
 ├── shared/fishProxy.ts            # Shared proxy core (allow-list, body cap, headers)
+├── docs/                          # README visual assets (logo.svg / preview.png)
 ├── src/
 │   ├── components/
 │   │   ├── AquariumCanvas.tsx     # Multi-layer sunlit ocean & audio-reactive fish canvas
 │   │   ├── VoiceMedallion.tsx     # Centerpiece floating voice orb
 │   │   ├── TopBar.tsx             # Floating pill bar (model dropdown, voice, history, key)
-│   │   ├── ComposerDock.tsx       # Sea-glass script dock (emotion bar, expand sheet, knobs)
+│   │   ├── ComposerDock.tsx       # Sea-glass dock (emotion bar, expand sheet, knobs)
 │   │   ├── FloatingPlayer.tsx     # Audio capsule player (Web Audio analyser + download)
 │   │   ├── VoiceDrawer.tsx        # 3-column voice gallery drawer
-│   │   └── HistoryDrawer.tsx      # Persisted audio history drawer
+│   │   └── HistoryDrawer.tsx      # IndexedDB persisted audio history drawer
 │   ├── lib/
 │   │   ├── fishApi.ts             # Fish Audio API client
 │   │   ├── models.ts              # Engine catalog, free/paid evaluation & UTF-8 cost calc
@@ -138,8 +171,10 @@ fish-tts-web/
 └── LICENSE                        # MIT License
 ```
 
+</details>
+
 ---
 
-## License
+## 📄 License
 
-[MIT](./LICENSE)
+Released under the [MIT License](./LICENSE).

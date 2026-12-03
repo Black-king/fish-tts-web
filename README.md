@@ -2,7 +2,7 @@
   <img src="./docs/logo.svg" width="84" height="84" alt="Fish Audio Studio Logo" />
   <h1>Fish Audio Studio · 海洋声场</h1>
   <p>
-    为 <a href="https://fish.audio">Fish Audio</a> API 打造的沉浸式海洋声场语音合成工作台
+    适用 <a href="https://fish.audio">Fish Audio</a> API 的沉浸式海洋声场语音合成工作台
   </p>
 
   <p>
